@@ -1,0 +1,36 @@
+[project]
+name = "introspective-interp"
+version = "0.1.0"
+description = "Training language models to explain their own computations"
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    # vLLM pins the exact torch build; 0.11-0.14 ships torch 2.8/2.9 wheels with
+    # Blackwell (sm_100 / B200) kernels and still supports transformers 4.x.
+    "vllm>=0.11,<0.15",
+    "torch",
+    # The code imports transformers internals (modeling_llama, cache_utils,
+    # Qwen3/Gemma3 classes) that changed in 5.x.
+    "transformers>=4.51,<5",
+    "accelerate>=0.26",
+    "peft>=0.13",
+    # observatory_utils imports nnsight.util.fetch_attr, which later releases removed.
+    "nnsight>=0.5,<0.6",
+    "datasets",
+    # The training clusters export HF_HUB_ENABLE_HF_TRANSFER=1; without this
+    # package every Hugging Face download fails there.
+    "hf_transfer",
+    "wandb",
+    "openai>=1.0",
+    "pydantic>=2",
+    "python-dotenv",
+    "pyyaml",
+    "pandas",
+    "numpy",
+    "scikit-learn",
+    "nltk",
+    "tqdm",
+]
+
+[tool.uv]
+package = false
