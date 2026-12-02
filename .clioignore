@@ -1,0 +1,7 @@
+# Extra excludes for `clio workload submit` snapshots (fnmatch, one pattern per line).
+# Clio's defaults already drop .git, .venv and caches, but not these.
+# .env holds real API keys on a laptop: a snapshot is immutable and kept in S3, so it must never be packed.
+.env
+# Checkpoints and run files: tens of GB, and the cluster already has them.
+outputs
+wandb

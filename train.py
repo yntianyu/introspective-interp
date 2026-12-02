@@ -28,10 +28,31 @@ from utils import (
 )
 
 
+def find_resumable_checkpoint(output_dir: str) -> str | None:
+    """Return the newest checkpoint-N in output_dir that finished saving, or None.
+
+    Trainer writes trainer_state.json last, so a checkpoint cut off mid-save
+    (for example by Slurm preemption) has no trainer_state.json and is skipped.
+    """
+    if not os.path.isdir(output_dir):
+        return None
+    steps = []
+    for name in os.listdir(output_dir):
+        prefix, _, step = name.partition("-")
+        if prefix == "checkpoint" and step.isdigit() and os.path.isfile(
+            os.path.join(output_dir, name, "trainer_state.json")
+        ):
+            steps.append(int(step))
+    if not steps:
+        return None
+    return os.path.join(output_dir, f"checkpoint-{max(steps)}")
+
+
 def train(config: Dict[str, Any], args: argparse.Namespace) -> Any:
     """
     Step 1: Initialize models + tokenizer
     """
+    resume_checkpoint = None
     if args.debug:
         config["train"]["num_samples"] = 100
         config["train"]["batch_size"] = 5
@@ -42,7 +63,14 @@ def train(config: Dict[str, Any], args: argparse.Namespace) -> Any:
             config["test"]["tasks"][task]["num_samples"] = 100
         config["num_epochs"] = 1
     else:
-        shutil.rmtree(config["output_dir"], ignore_errors=True)
+        # A requeued or resubmitted job picks up where it left off instead of
+        # wiping its own checkpoints. --from_scratch restores the old wipe.
+        if not args.from_scratch:
+            resume_checkpoint = find_resumable_checkpoint(config["output_dir"])
+        if resume_checkpoint is None:
+            shutil.rmtree(config["output_dir"], ignore_errors=True)
+        else:
+            print(f"Resuming from {resume_checkpoint}")
 
     predictor_tokenizer = AutoTokenizer.from_pretrained(
         config.get("tokenizer_path", config["model_path"]),
@@ -306,7 +334,7 @@ def train(config: Dict[str, Any], args: argparse.Namespace) -> Any:
 
     torch.cuda.empty_cache()
     # Train the model
-    trainer.train()
+    trainer.train(resume_from_checkpoint=resume_checkpoint)
 
     # Save the model
     all_tasks = list(test_evaluators.keys()) + list(train_evaluators.keys())
@@ -338,11 +366,29 @@ if __name__ == "__main__":
         help="Path to the question configuration file",
     )
     parser.add_argument("--debug", action="store_true", help="Debug mode")
+    parser.add_argument(
+        "--output_dir", type=str, default=None, help="Override output_dir from the config"
+    )
+    parser.add_argument(
+        "--max_steps",
+        type=int,
+        default=None,
+        help="Override train.max_steps from the config, e.g. for a short timing run",
+    )
+    parser.add_argument(
+        "--from_scratch",
+        action="store_true",
+        help="Delete output_dir and start over even if it holds a checkpoint",
+    )
     args = parser.parse_args()
 
     # Load the config
     with open(args.config_path, "r") as f:
         config = yaml.safe_load(f)
+    if args.output_dir is not None:
+        config["output_dir"] = args.output_dir
+    if args.max_steps is not None:
+        config["train"]["max_steps"] = args.max_steps
 
     # Train the token attention model
     train(

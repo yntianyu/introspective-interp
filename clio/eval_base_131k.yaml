@@ -1,0 +1,32 @@
+# Score the released explainer on base_131k's 1,600 held-out SAE features.
+#   clio workload submit -c clio/eval_base_131k.yaml -d .
+# Another model: copy this file and change MODEL (and name); `--set` is only on rerun/clone.
+name: iinterp-eval-base131k-released
+command: bash clio/eval.sh
+backend: slurm
+tags: [introspective-interp, features_explain, base_131k, eval]
+
+resources:
+  nodes: 1
+  gpus_per_node: 1
+  cpus_per_node: 32   # 1/8 of a runpod-california node (the cluster book's 1-GPU shape)
+  memory: 180G
+  time_limit_minutes: 120
+
+environment:
+  project: "."        # uv sync --frozen from the snapshot's uv.lock
+
+# Keys (HF_TOKEN, OPENAI_API_KEY) and HF_HUB_OFFLINE=1 / WANDB_ENTITY, sourced on the node.
+env_files: [/workspace/users/elizabeth-yan/env/secrets.env]
+
+env:
+  MODEL: Transluce/features_explain_llama3.1_8b_llama3.1_8b
+  PYTHONPATH: "."
+  NLTK_DATA: /workspace/users/elizabeth-yan/.cache/nltk_data
+
+hyperparameters:
+  model: Transluce/features_explain_llama3.1_8b_llama3.1_8b
+  target_model: meta-llama/Llama-3.1-8B
+  config: config/feature_descriptions/base_131k_runpod.yaml
+  judge: gpt-4.1-mini
+  batch_size: 64

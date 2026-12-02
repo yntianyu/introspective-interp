@@ -1,0 +1,36 @@
+# Full base_131k training: Llama-3.1-8B learns to explain its SAE features, on one B200.
+#   clio workload submit -c clio/train_base_131k.yaml -d .
+# One GPU because make_model loads with device_map="auto" and there is no DDP path.
+# Checkpoints go to outputs/clio-<job id> on /workspace (see clio/train.sh), so if the attempt
+# dies (time limit, node failure, preemption) `clio workload resume <id>` continues it.
+name: iinterp-train-base131k
+command: bash clio/train.sh
+backend: slurm
+tags: [introspective-interp, features_explain, base_131k, train]
+
+resources:
+  nodes: 1
+  gpus_per_node: 1
+  cpus_per_node: 32   # 1/8 of a runpod-california node (the cluster book's 1-GPU shape)
+  memory: 180G
+  time_limit_minutes: 4320   # 3 days per attempt; resume to continue
+
+environment:
+  project: "."        # uv sync --frozen from the snapshot's uv.lock
+
+# Keys (HF_TOKEN, OPENAI_API_KEY, WANDB_API_KEY) and HF_HUB_OFFLINE=1 / WANDB_ENTITY, sourced on the node.
+env_files: [/workspace/users/elizabeth-yan/env/secrets.env]
+
+env:
+  PYTHONPATH: "."
+  NLTK_DATA: /workspace/users/elizabeth-yan/.cache/nltk_data
+
+hyperparameters:
+  config: config/feature_descriptions/base_131k_runpod.yaml
+  model: meta-llama/Llama-3.1-8B
+  train_examples: 3940775
+  num_epochs: 10
+  batch_size: 64
+  learning_rate: 5.0e-5
+  save_steps: 8000
+  save_total_limit: 2

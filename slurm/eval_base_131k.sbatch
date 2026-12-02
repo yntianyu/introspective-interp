@@ -35,7 +35,7 @@ set -a; source .env; set +a
 
 nvidia-smi --query-gpu=index,name,memory.used,memory.total --format=csv,noheader
 "$REPO/.venv/bin/python" evaluate.py \
-  --config config/feature_descriptions/base_131k.yaml \
+  --config config/feature_descriptions/base_131k_runpod.yaml \
   --target_model_path meta-llama/Llama-3.1-8B \
   --task features_explain \
   --model_path "$MODEL" \

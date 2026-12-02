@@ -1,0 +1,32 @@
+# Timing and resume check for clio/train_base_131k.yaml: the same training, stopped at 300 steps.
+#   clio workload submit -c clio/timing_base_131k.yaml -d .
+# train_steps_per_second at the end of the log says how long the full run takes.
+# Then `clio workload resume <id>`: attempt 2 must log "Resuming from .../checkpoint-300",
+# which proves a checkpoint loads (weights, optimizer, scheduler) before trusting a multi-day run.
+# Afterwards delete outputs/clio-<id> on the cluster (about 60 GB).
+name: iinterp-train-base131k-timing
+command: bash clio/train.sh
+backend: slurm
+tags: [introspective-interp, features_explain, base_131k, timing]
+
+resources:
+  nodes: 1
+  gpus_per_node: 1
+  cpus_per_node: 32
+  memory: 180G
+  time_limit_minutes: 180
+
+environment:
+  project: "."
+
+env_files: [/workspace/users/elizabeth-yan/env/secrets.env]
+
+env:
+  MAX_STEPS: "300"
+  PYTHONPATH: "."
+  NLTK_DATA: /workspace/users/elizabeth-yan/.cache/nltk_data
+
+hyperparameters:
+  config: config/feature_descriptions/base_131k_runpod.yaml
+  max_steps: 300
+  batch_size: 64

@@ -27,4 +27,7 @@ cd "$REPO"
 set -a; source .env; set +a
 
 nvidia-smi --query-gpu=index,name,memory.used,memory.total --format=csv,noheader
-"$REPO/.venv/bin/python" train.py --config_path config/feature_descriptions/base_131k.yaml --debug
+# Separate output dir: a debug checkpoint in outputs/base_131k would be picked up
+# and resumed by the real training run (slurm/train_base_131k.sbatch).
+"$REPO/.venv/bin/python" train.py --config_path config/feature_descriptions/base_131k_runpod.yaml \
+  --output_dir "$REPO/outputs/base_131k_debug" --debug

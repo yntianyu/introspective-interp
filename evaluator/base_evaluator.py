@@ -1,4 +1,5 @@
 import json
+import os
 from typing import Dict, Any, List, Optional, Tuple, Union
 
 import torch
@@ -283,7 +284,10 @@ class EvaluationCallback(TrainerCallback):
             for evaluator_name, evaluator in self.evaluators.items():
                 evaluator.evaluate(
                     fewshot=False,
-                    save_file=f"{evaluator_name}_step_{state.global_step}_predictions.json",
+                    save_file=os.path.join(
+                        args.output_dir,
+                        f"{evaluator_name}_step_{state.global_step}_predictions.json",
+                    ),
                 )
                 if not self.debug_mode:
                     evaluator.log_metrics(
@@ -299,7 +303,10 @@ class EvaluationCallback(TrainerCallback):
             for evaluator_name, evaluator in self.evaluators.items():
                 evaluator.evaluate(
                     fewshot=False,
-                    save_file=f"{evaluator_name}_epoch_{state.epoch}_predictions.json",
+                    save_file=os.path.join(
+                        args.output_dir,
+                        f"{evaluator_name}_epoch_{state.epoch}_predictions.json",
+                    ),
                 )
                 if not self.debug_mode:
                     evaluator.log_metrics(
