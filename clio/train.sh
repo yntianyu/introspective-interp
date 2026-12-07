@@ -7,10 +7,12 @@ echo "[clio-train] start: $(date -Iseconds) job=$CLIO_JOB_ID attempt=$CLIO_ATTEM
 trap 'echo "[clio-train] end: $(date -Iseconds) job=$CLIO_JOB_ID attempt=$CLIO_ATTEMPT"' EXIT
 
 # CLIO_OUTPUT_DIR is per attempt, so checkpoints live on /workspace under the job id: a
-# `clio workload resume` (or a Slurm requeue after preemption) finds them and train.py resumes
-# from the newest complete one. At ~45 GB each they are far past the 5 GiB outputs upload anyway.
+# `clio workload resume` (or a Slurm requeue) finds them and train.py resumes from the newest
+# complete one. At ~45 GB each they are far past the 5 GiB outputs upload anyway.
+# `resume` only restarts a FAILED or CANCELLED job. To continue another job's run (for example a
+# SUCCEEDED one with more steps), `clio workload rerun <id> --set env.CKPT_DIR=<its dir>`.
 CKPT_ROOT=${CKPT_ROOT:-/workspace/users/elizabeth-yan/repos/introspective-interp/outputs}
-CKPT=$CKPT_ROOT/clio-$CLIO_JOB_ID
+CKPT=${CKPT_DIR:-$CKPT_ROOT/clio-$CLIO_JOB_ID}
 mkdir -p "$(dirname "$CKPT")"
 echo "[clio-train] checkpoints: $CKPT"
 

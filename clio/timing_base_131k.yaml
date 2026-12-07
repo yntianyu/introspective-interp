@@ -1,9 +1,13 @@
 # Timing and resume check for clio/train_base_131k.yaml: the same training, stopped at 300 steps.
 #   clio workload submit -c clio/timing_base_131k.yaml -d .
 # train_steps_per_second at the end of the log says how long the full run takes.
-# Then `clio workload resume <id>`: attempt 2 must log "Resuming from .../checkpoint-300",
-# which proves a checkpoint loads (weights, optimizer, scheduler) before trusting a multi-day run.
-# Afterwards delete outputs/clio-<id> on the cluster (about 60 GB).
+# Then the resume check (`resume` only restarts FAILED or CANCELLED jobs, so it is a rerun):
+#   clio workload rerun <id> --name iinterp-train-base131k-resume-test \
+#     --set env.MAX_STEPS=400 \
+#     --set env.CKPT_DIR=/workspace/users/elizabeth-yan/repos/introspective-interp/outputs/clio-<id>
+# Its log must say "Resuming from .../checkpoint-300", which proves a checkpoint loads (weights,
+# optimizer, scheduler) before trusting a multi-day run.
+# Afterwards delete outputs/clio-<id> on the cluster (about 105 GB with both checkpoints).
 name: iinterp-train-base131k-timing
 command: bash clio/train.sh
 backend: slurm
