@@ -122,8 +122,13 @@ class EnvironmentVariables(BaseModel):
 
     @classmethod
     def load_from_env(cls):
-        env_file = find_dotenv()
-        load_dotenv(env_file)
+        # A .env file is optional: the keys can come from the process environment alone.
+        # Clio jobs never have one (.clioignore keeps it out of snapshots) and get their
+        # keys from the cluster's secrets.env instead.
+        try:
+            load_dotenv(find_dotenv())
+        except FileNotFoundError:
+            logger.info("No .env file found; reading keys from the environment only")
 
         openai_api_key = os.getenv("OPENAI_API_KEY")
         anthropic_api_key = os.getenv("ANTHROPIC_API_KEY")
