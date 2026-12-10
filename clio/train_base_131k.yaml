@@ -13,7 +13,9 @@ resources:
   gpus_per_node: 1
   cpus_per_node: 32   # 1/8 of a runpod-california node (the cluster book's 1-GPU shape)
   memory: 180G
-  time_limit_minutes: 4320   # 3 days per attempt; resume to continue
+  # The run takes ~3.6–4.5 days (616k steps at 2.49 steps/s, plus ~76 eval passes). No
+  # partition caps time, but the cluster book says to always set one; resume past it if needed.
+  time_limit_minutes: 7200   # 5 days per attempt
 
 environment:
   project: "."        # uv sync --frozen from the snapshot's uv.lock
